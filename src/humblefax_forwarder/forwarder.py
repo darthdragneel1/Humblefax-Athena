@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import logging
+import threading
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from .client import HumbleFaxClient
+from .client import HumbleFaxAPIError, HumbleFaxClient
 from .config import Settings, normalize_fax_number
 from .store import ForwardedFaxStore
 
@@ -41,6 +42,17 @@ def _try_normalize_number(value: Any) -> int | None:
         return None
 
 
+def _build_from_name(fax_meta: dict[str, Any], from_number: str | None) -> str | None:
+    sender_name = fax_meta.get("fromNameAddressBook") or fax_meta.get("fromNameIdentity")
+    if sender_name and from_number:
+        return f"{sender_name} ({from_number})"[:245]
+    if from_number:
+        return str(from_number)[:245]
+    if sender_name:
+        return str(sender_name)[:245]
+    return None
+
+
 class FaxForwarder:
     """Downloads an incoming HumbleFax PDF and forwards it to the target number."""
 
@@ -53,6 +65,8 @@ class FaxForwarder:
         self._client = client
         self._store = store
         self._settings = settings
+        self._from_lock = threading.Lock()
+        self._external_from_rejected = False
 
     @property
     def store(self) -> ForwardedFaxStore:
@@ -170,18 +184,62 @@ class FaxForwarder:
                     f"Status: {incoming_status or 'N/A'}"
                 )
 
-            sent_fax = self._client.quick_send_fax(
-                recipients=[self._settings.forward_to_number],
-                attachment_bytes=pdf_bytes,
-                filename=f"incoming_fax_{fax_id}.pdf",
-                include_coversheet=self._settings.include_coversheet,
-                from_number=self._settings.from_number,
-                resolution=self._settings.resolution,
-                page_size=self._settings.page_size,
-                uuid=f"fwd-{fax_id}"[:100],
-                subject=subject,
-                message=message,
+            from_name = _build_from_name(fax_meta, from_number)
+            fallback_from = self._settings.from_number
+            original_from = _try_normalize_number(from_number)
+
+            with self._from_lock:
+                external_rejected = self._external_from_rejected
+
+            should_try_original = (
+                self._settings.try_original_from_number
+                and not external_rejected
+                and original_from is not None
+                and original_from != fallback_from
+                and original_from != self._settings.forward_to_number
             )
+
+            send_kwargs: dict[str, Any] = {
+                "recipients": [self._settings.forward_to_number],
+                "attachment_bytes": pdf_bytes,
+                "filename": f"incoming_fax_{fax_id}.pdf",
+                "include_coversheet": self._settings.include_coversheet,
+                "from_name": from_name,
+                "resolution": self._settings.resolution,
+                "page_size": self._settings.page_size,
+                "uuid": f"fwd-{fax_id}"[:100],
+                "subject": subject,
+                "message": message,
+            }
+
+            if should_try_original:
+                try:
+                    sent_fax = self._client.quick_send_fax(
+                        from_number=original_from,
+                        **send_kwargs,
+                    )
+                except HumbleFaxAPIError as exc:
+                    if exc.status_code != 400:
+                        raise
+                    logger.warning(
+                        "HumbleFax rejected original fromNumber %s for fax %s (%s); "
+                        "falling back to %s.",
+                        original_from,
+                        fax_id,
+                        exc,
+                        fallback_from,
+                    )
+                    sent_fax = self._client.quick_send_fax(
+                        from_number=fallback_from,
+                        **send_kwargs,
+                    )
+                    with self._from_lock:
+                        self._external_from_rejected = True
+            else:
+                sent_fax = self._client.quick_send_fax(
+                    from_number=fallback_from,
+                    **send_kwargs,
+                )
 
             sent_fax_id = str(sent_fax.get("id", ""))
             self._store.mark_forwarded(fax_id, sent_fax_id)

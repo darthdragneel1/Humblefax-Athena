@@ -66,6 +66,8 @@ def test_forward_fax_success_and_deduplication(tmp_path):
         assert result1.outcome == "forwarded"
         assert result1.sent_fax_id == "777777"
         assert sent_payloads[0]["recipients"] == [18334559540]
+        assert sent_payloads[0]["fromNumber"] == 12125554455
+        assert sent_payloads[0]["fromName"] == "12125554455"
         assert sent_payloads[0]["includeCoversheet"] is False
         assert sent_payloads[0]["uuid"] == "fwd-54321"
 
@@ -121,6 +123,109 @@ def test_partial_fax_skipped_when_disabled(tmp_path):
         )
         assert result.outcome == "skipped"
         assert "partial" in result.detail.lower()
+    finally:
+        client.close()
+        store.close()
+
+
+def _extract_quick_send_json(request: httpx.Request) -> dict:
+    raw_body = request.read().decode("latin1")
+    marker = 'name="jsonData"\r\n\r\n'
+    start = raw_body.index(marker) + len(marker)
+    end = raw_body.index("\r\n--", start)
+    return json.loads(raw_body[start:end])
+
+
+def test_fallback_to_default_from_number_on_400_and_cache(tmp_path):
+    sent_payloads: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/download"):
+            return httpx.Response(200, content=b"%PDF-1.4\nhello")
+        if request.url.path == "/quickSendFax":
+            payload = _extract_quick_send_json(request)
+            sent_payloads.append(payload)
+            if payload.get("fromNumber") != 13133705660:
+                return httpx.Response(400, json={"error": "fromNumber not assigned to account"})
+            return httpx.Response(200, json={"data": {"fax": {"id": 888000 + len(sent_payloads)}}})
+        return httpx.Response(404)
+
+    settings = _make_settings(tmp_path)
+    store = ForwardedFaxStore(settings.state_db_path)
+    client = HumbleFaxClient(
+        "key", "secret", requests_per_second=1000.0, transport=httpx.MockTransport(handler)
+    )
+    try:
+        forwarder = FaxForwarder(client, store, settings)
+
+        # First fax tries original fromNumber (12125554455), gets 400, falls back to 13133705660
+        res1 = forwarder.forward_fax(
+            "201",
+            metadata={
+                "id": 201,
+                "status": "success",
+                "toNumber": "12013992814",
+                "fromNumber": "12125554455",
+                "fromNameIdentity": "Clinic Fax",
+            },
+        )
+        assert res1.outcome == "forwarded"
+        assert len(sent_payloads) == 2
+        assert sent_payloads[0]["fromNumber"] == 12125554455
+        assert sent_payloads[1]["fromNumber"] == 13133705660
+        assert sent_payloads[1]["fromName"] == "Clinic Fax (12125554455)"
+
+        # Second fax skips trying external number and sends directly from 13133705660
+        res2 = forwarder.forward_fax(
+            "202",
+            metadata={
+                "id": 202,
+                "status": "success",
+                "toNumber": "12013992814",
+                "fromNumber": "16465550199",
+            },
+        )
+        assert res2.outcome == "forwarded"
+        assert len(sent_payloads) == 3
+        assert sent_payloads[2]["fromNumber"] == 13133705660
+        assert sent_payloads[2]["fromName"] == "16465550199"
+    finally:
+        client.close()
+        store.close()
+
+
+def test_try_original_from_number_disabled_uses_fallback(tmp_path):
+    sent_payloads: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/download"):
+            return httpx.Response(200, content=b"%PDF-1.4\nhello")
+        if request.url.path == "/quickSendFax":
+            payload = _extract_quick_send_json(request)
+            sent_payloads.append(payload)
+            return httpx.Response(200, json={"data": {"fax": {"id": 9001}}})
+        return httpx.Response(404)
+
+    settings = _make_settings(tmp_path, try_original_from_number=False)
+    store = ForwardedFaxStore(settings.state_db_path)
+    client = HumbleFaxClient(
+        "key", "secret", requests_per_second=1000.0, transport=httpx.MockTransport(handler)
+    )
+    try:
+        forwarder = FaxForwarder(client, store, settings)
+        res = forwarder.forward_fax(
+            "301",
+            metadata={
+                "id": 301,
+                "status": "success",
+                "toNumber": "12013992814",
+                "fromNumber": "12125554455",
+            },
+        )
+        assert res.outcome == "forwarded"
+        assert len(sent_payloads) == 1
+        assert sent_payloads[0]["fromNumber"] == 13133705660
+        assert sent_payloads[0]["fromName"] == "12125554455"
     finally:
         client.close()
         store.close()

@@ -3,9 +3,12 @@ services:
     image: ${HUMBLEFAX_IMAGE:-ghcr.io/YOUR_GITHUB_USERNAME/humblefax-athena:latest}
     container_name: humblefax-forwarder
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
+      HUMBLEFAX_ACCESS_KEY: ${HUMBLEFAX_ACCESS_KEY:-REPLACE_WITH_YOUR_ACCESS_KEY}
+      HUMBLEFAX_SECRET_KEY: ${HUMBLEFAX_SECRET_KEY:-REPLACE_WITH_YOUR_SECRET_KEY}
+      FORWARD_TO_NUMBER: ${FORWARD_TO_NUMBER:-18334559540}
+      HUMBLEFAX_FROM_NUMBER: ${HUMBLEFAX_FROM_NUMBER:-13133705660}
+      TRY_ORIGINAL_FROM_NUMBER: ${TRY_ORIGINAL_FROM_NUMBER:-true}
       STATE_DB_PATH: /data/humblefax_forwarder.db
     volumes:
       - humblefax_data:/data
@@ -16,9 +19,12 @@ services:
     image: ${HUMBLEFAX_IMAGE:-ghcr.io/YOUR_GITHUB_USERNAME/humblefax-athena:latest}
     container_name: humblefax-webhook
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
+      HUMBLEFAX_ACCESS_KEY: ${HUMBLEFAX_ACCESS_KEY:-REPLACE_WITH_YOUR_ACCESS_KEY}
+      HUMBLEFAX_SECRET_KEY: ${HUMBLEFAX_SECRET_KEY:-REPLACE_WITH_YOUR_SECRET_KEY}
+      FORWARD_TO_NUMBER: ${FORWARD_TO_NUMBER:-18334559540}
+      HUMBLEFAX_FROM_NUMBER: ${HUMBLEFAX_FROM_NUMBER:-13133705660}
+      TRY_ORIGINAL_FROM_NUMBER: ${TRY_ORIGINAL_FROM_NUMBER:-true}
       STATE_DB_PATH: /data/humblefax_forwarder.db
     ports:
       - "8000:8000"

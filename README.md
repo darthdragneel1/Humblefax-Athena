@@ -62,7 +62,8 @@ FORWARD_TO_NUMBER=18334559540
 | `HUMBLEFAX_ACCESS_KEY` | *(required)* | HumbleFax API Access Key (Basic Auth username). |
 | `HUMBLEFAX_SECRET_KEY` | *(required)* | HumbleFax API Secret Key (Basic Auth password). |
 | `FORWARD_TO_NUMBER` | `18334559540` | Destination fax number (`(833) 455-9540`). Accepts 10-digit or `1`-prefixed 11-digit formats. |
-| `HUMBLEFAX_FROM_NUMBER` | *(empty)* | Optional sender number on your HumbleFax account (defaults to account's assigned number). |
+| `HUMBLEFAX_FROM_NUMBER` | `13133705660` | Fallback sender fax number (`(313) 370-5660`). Used if HumbleFax rejects external `fromNumber` values or if `TRY_ORIGINAL_FROM_NUMBER=false`. |
+| `TRY_ORIGINAL_FROM_NUMBER` | `true` | Attempts to send with the original incoming fax's `fromNumber`; if HumbleFax returns HTTP 400 (because `QuickSendFax` only allows account-assigned numbers), automatically falls back to `HUMBLEFAX_FROM_NUMBER` (`13133705660`) and preserves the original sender number/name in `fromName`. |
 | `HUMBLEFAX_BASE_URL` | `https://api.humblefax.com` | HumbleFax API base URL. |
 | `STATE_DB_PATH` | `./humblefax_forwarder.db` | SQLite database path for deduplication and polling state. |
 | `INCLUDE_COVERSHEET` | `false` | Set `true` to include a summary coversheet on forwarded faxes. |
@@ -178,10 +179,11 @@ echo "YOUR_GHCR_PAT" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-s
 
 ### 3. Run on the local office server with Docker Compose
 
-Create a `.env` file on the server with your HumbleFax credentials (see `.env.example`), then start the container:
+Copy `docker-compose.yml` onto your office server, set `image:` (or `HUMBLEFAX_IMAGE`) to `ghcr.io/YOUR_GITHUB_USERNAME/humblefax-athena:latest`, and fill in your `HUMBLEFAX_ACCESS_KEY` and `HUMBLEFAX_SECRET_KEY` either directly in `docker-compose.yml` or in a `.env` file alongside it:
 
 ```bash
 export HUMBLEFAX_IMAGE=ghcr.io/YOUR_GITHUB_USERNAME/humblefax-athena:latest
+docker compose pull
 docker compose up -d
 ```
 

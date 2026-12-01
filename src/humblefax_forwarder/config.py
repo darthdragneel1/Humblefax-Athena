@@ -10,6 +10,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 DEFAULT_FORWARD_TO_NUMBER = 18334559540  # (833) 455-9540
+DEFAULT_FROM_NUMBER = 13133705660  # (313) 370-5660
 DEFAULT_BASE_URL = "https://api.humblefax.com"
 ALLOWED_RESOLUTIONS = ("Fine", "Standard")
 ALLOWED_PAGE_SIZES = ("Letter", "Legal", "A4", "B4")
@@ -55,7 +56,8 @@ class Settings:
     access_key: str
     secret_key: str
     forward_to_number: int = DEFAULT_FORWARD_TO_NUMBER
-    from_number: int | None = None
+    from_number: int = DEFAULT_FROM_NUMBER
+    try_original_from_number: bool = True
     base_url: str = DEFAULT_BASE_URL
     state_db_path: Path = Path("humblefax_forwarder.db")
     include_coversheet: bool = False
@@ -97,7 +99,14 @@ class Settings:
         )
 
         raw_from_number = os.environ.get("HUMBLEFAX_FROM_NUMBER", "").strip()
-        from_number = normalize_fax_number(raw_from_number) if raw_from_number else None
+        from_number = (
+            normalize_fax_number(raw_from_number)
+            if raw_from_number
+            else DEFAULT_FROM_NUMBER
+        )
+        try_original_from_number = _parse_bool(
+            os.environ.get("TRY_ORIGINAL_FROM_NUMBER"), True
+        )
 
         base_url = (
             os.environ.get("HUMBLEFAX_BASE_URL", DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
@@ -138,6 +147,7 @@ class Settings:
             secret_key=secret_key,
             forward_to_number=forward_to_number,
             from_number=from_number,
+            try_original_from_number=try_original_from_number,
             base_url=base_url,
             state_db_path=state_db_path,
             include_coversheet=include_coversheet,
