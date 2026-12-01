@@ -152,19 +152,14 @@ The container defaults to **`poll` mode**, so it runs cleanly on a local office 
 ### 1. Push this repo to GitHub to build & publish the image
 
 ```bash
-# Option A: Using GitHub CLI
-gh auth login
-gh repo create humblefax-athena --private --source=. --push
-
-# Option B: Using an existing empty GitHub repository
-git remote add origin https://github.com/YOUR_GITHUB_USERNAME/humblefax-athena.git
+git remote add origin https://github.com/VWSPC/Humblefax-Athena.git
 git push -u origin main
 ```
 
 Once pushed, GitHub Actions will run tests and publish:
 
 ```text
-ghcr.io/YOUR_GITHUB_USERNAME/humblefax-athena:latest
+ghcr.io/vwspc/humblefax-athena:latest
 ```
 
 ### 2. Authenticate Docker on your local office server (for private repos)
@@ -179,10 +174,9 @@ echo "YOUR_GHCR_PAT" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-s
 
 ### 3. Run on the local office server with Docker Compose
 
-Copy `docker-compose.yml` onto your office server, set `image:` (or `HUMBLEFAX_IMAGE`) to `ghcr.io/YOUR_GITHUB_USERNAME/humblefax-athena:latest`, and fill in your `HUMBLEFAX_ACCESS_KEY` and `HUMBLEFAX_SECRET_KEY` either directly in `docker-compose.yml` or in a `.env` file alongside it:
+Copy `docker-compose.yml` onto your office server, fill in your `HUMBLEFAX_ACCESS_KEY` and `HUMBLEFAX_SECRET_KEY` either directly in `docker-compose.yml` or in a `.env` file alongside it, and start the container:
 
 ```bash
-export HUMBLEFAX_IMAGE=ghcr.io/YOUR_GITHUB_USERNAME/humblefax-athena:latest
 docker compose pull
 docker compose up -d
 ```
@@ -195,7 +189,7 @@ docker run -d \
   --restart unless-stopped \
   --env-file .env \
   -v humblefax_data:/data \
-  ghcr.io/YOUR_GITHUB_USERNAME/humblefax-athena:latest
+  ghcr.io/vwspc/humblefax-athena:latest
 ```
 
 ### 4. Useful Docker operations
