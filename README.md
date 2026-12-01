@@ -152,14 +152,14 @@ The container defaults to **`poll` mode**, so it runs cleanly on a local office 
 ### 1. Push this repo to GitHub to build & publish the image
 
 ```bash
-git remote add origin https://github.com/VWSPC/Humblefax-Athena.git
+git remote add origin https://github.com/darthdragneel1/Humblefax-Athena.git
 git push -u origin main
 ```
 
 Once pushed, GitHub Actions will run tests and publish:
 
 ```text
-ghcr.io/vwspc/humblefax-athena:latest
+ghcr.io/darthdragneel1/humblefax-athena:latest
 ```
 
 ### 2. Authenticate Docker on your local office server (for private repos)
@@ -167,7 +167,7 @@ ghcr.io/vwspc/humblefax-athena:latest
 If your GitHub repository/package is **private**, create a GitHub Personal Access Token (classic) with the `read:packages` scope and log in on your office server:
 
 ```bash
-echo "YOUR_GHCR_PAT" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
+echo "YOUR_GHCR_PAT" | docker login ghcr.io -u darthdragneel1 --password-stdin
 ```
 
 *(If you mark the package as **Public** under GitHub → Packages → Package settings, no `docker login` is needed on the office server.)*
@@ -189,7 +189,7 @@ docker run -d \
   --restart unless-stopped \
   --env-file .env \
   -v humblefax_data:/data \
-  ghcr.io/vwspc/humblefax-athena:latest
+  ghcr.io/darthdragneel1/humblefax-athena:latest
 ```
 
 ### 4. Useful Docker operations

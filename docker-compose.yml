@@ -1,6 +1,6 @@
 services:
   humblefax-forwarder:
-    image: ${HUMBLEFAX_IMAGE:-ghcr.io/vwspc/humblefax-athena:latest}
+    image: ${HUMBLEFAX_IMAGE:-ghcr.io/darthdragneel1/humblefax-athena:latest}
     container_name: humblefax-forwarder
     restart: unless-stopped
     environment:
@@ -16,7 +16,7 @@ services:
 
   humblefax-webhook:
     profiles: ["webhook"]
-    image: ${HUMBLEFAX_IMAGE:-ghcr.io/vwspc/humblefax-athena:latest}
+    image: ${HUMBLEFAX_IMAGE:-ghcr.io/darthdragneel1/humblefax-athena:latest}
     container_name: humblefax-webhook
     restart: unless-stopped
     environment:

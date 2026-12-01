@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-LABEL org.opencontainers.image.source="https://github.com/VWSPC/Humblefax-Athena"
+LABEL org.opencontainers.image.source="https://github.com/darthdragneel1/Humblefax-Athena"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
