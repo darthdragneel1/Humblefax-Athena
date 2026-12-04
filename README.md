@@ -143,11 +143,11 @@ humblefax-forwarder status --limit 20
 
 ---
 
-## Docker & GitHub Container Registry (Office Server Deployment)
+## Docker & GitHub Container Registry
 
 This repository includes a `Dockerfile`, `docker-compose.yml`, and a GitHub Actions workflow (`.github/workflows/docker-publish.yml`) that runs `pytest` and publishes a multi-arch (`linux/amd64`, `linux/arm64`) container image to **GitHub Container Registry (`ghcr.io`)** on every push to `main` or `v*` tag.
 
-The container defaults to **`poll` mode**, so it runs cleanly on a local office server behind NAT/firewalls without opening any inbound ports.
+The container defaults to **`poll` mode**, so it runs cleanly on a local docker device behind NAT/firewalls without opening any inbound ports.
 
 ### 1. Push this repo to GitHub to build & publish the image
 
@@ -162,19 +162,19 @@ Once pushed, GitHub Actions will run tests and publish:
 ghcr.io/darthdragneel1/humblefax-athena:latest
 ```
 
-### 2. Authenticate Docker on your local office server (for private repos)
+### 2. Authenticate Docker on your local docker device
 
-If your GitHub repository/package is **private**, create a GitHub Personal Access Token (classic) with the `read:packages` scope and log in on your office server:
+If your GitHub repository/package is **private**, create a GitHub Personal Access Token (classic) with the `read:packages` scope and log in on your docker:
 
 ```bash
 echo "YOUR_GHCR_PAT" | docker login ghcr.io -u darthdragneel1 --password-stdin
 ```
 
-*(If you mark the package as **Public** under GitHub → Packages → Package settings, no `docker login` is needed on the office server.)*
+*(If you mark the package as **Public** under GitHub → Packages → Package settings, no `docker login` is needed on the device.)*
 
-### 3. Run on the local office server with Docker Compose
+### 3. Run on the local docker device with Docker Compose
 
-Copy `docker-compose.yml` onto your office server, fill in your `HUMBLEFAX_ACCESS_KEY` and `HUMBLEFAX_SECRET_KEY` either directly in `docker-compose.yml` or in a `.env` file alongside it, and start the container:
+Copy `docker-compose.yml` onto your device, fill in your `HUMBLEFAX_ACCESS_KEY` and `HUMBLEFAX_SECRET_KEY` either directly in `docker-compose.yml` or in a `.env` file alongside it, and start the container:
 
 ```bash
 docker compose pull
